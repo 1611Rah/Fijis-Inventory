@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#14362B">
+    <title>Buat Pengiriman Barang - Fijis Inventory</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.jpg">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="">
+    <div id="loginScreen" class="login-screen hidden"></div>
+    <div id="appShell" class="bo-shell">
+        <aside class="bo-sidebar" id="boSidebar">
+            <div class="bo-brand">
+                <div class="fijis-logo-box sidebar-logo-box" title="Icon Gambar Fijis">
+                    <img id="sidebarLogoImg" src="fijis-logo.jpg" alt="Icon Gambar Fijis" class="fijis-logo-img">
+                    <span id="sidebarLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    <label for="dashboardLogoFile" class="logo-edit-btn" title="Ganti Icon Gambar Dashboard">✎</label>
+                    <input type="file" id="dashboardLogoFile" accept="image/*" class="hidden">
+                </div>
+                <div class="bo-brand-text">
+                    <div class="bo-brand-title">Fijis Inventory</div>
+                    <div class="bo-brand-sub" id="sidebarBranchBadge">Kota: -</div>
+                </div>
+            </div>
+
+            <div class="bo-session-box">
+                <div class="bo-session-user" id="sidebarSessionUser">Petugas: -</div>
+                <div class="bo-outlet-box">
+                    <label for="outletSelector">Pindah Cabang</label>
+                    <select id="outletSelector">
+                        <option value="Jakarta">Jakarta</option>
+                       
+                    </select>
+                </div>
+            </div>
+
+            <nav class="bo-nav">
+                <div class="bo-nav-group-label">MAIN</div>
+                <button type="button" class="bo-nav-btn active" data-view="dashboard">Dashboard</button>
+
+                <div class="bo-nav-group-label">PRODUK & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="produk-stok">Daftar Produk & Kotak</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-masuk">Stok Masuk (+)</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-keluar">Stok Keluar (-)</button>
+                <button type="button" class="bo-nav-btn" data-view="stock-opname">Stock Opname</button>
+
+                <div class="bo-nav-group-label">PENGIRIMAN</div>
+                <button type="button" class="bo-nav-btn" data-view="pengiriman-barang">Buat Pengiriman</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-pengiriman">Laporan Pengiriman</button>
+
+                <div class="bo-nav-group-label">LAPORAN BULANAN & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-masuk">Lap. Stok Masuk / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-keluar">Lap. Stok Keluar / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok">Laporan Stok & Mutasi</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-menipis">Stok Menipis</button>
+
+                <div class="bo-nav-group-label">DATABASE KOTA & LOGIN</div>
+                <button type="button" class="bo-nav-btn" data-view="database-kota">Database Kota & Password</button>
+            </nav>
+
+            <div class="bo-sidebar-actions">
+                <button type="button" id="btnSideReset" class="bo-sec-btn bo-reset-btn">Reset Data Cabang</button>
+                <button type="button" id="btnLogout" class="bo-btn-danger">Keluar / Ganti Akun</button>
+            </div>
+        </aside>
+
+
+        <div class="bo-main-wrap">
+            <header class="bo-topbar">
+                <div class="bo-topbar-left">
+                    <button type="button" id="btnToggleSidebar" class="bo-icon-btn" title="Menu">☰</button>
+                    <div class="fijis-logo-box topbar-logo-box" title="Icon Gambar Dashboard Fijis">
+                        <img id="dashLogoImg" src="fijis-logo.jpg" alt="Icon Gambar Dashboard Fijis" class="fijis-logo-img">
+                        <span id="dashLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    </div>
+                    <div>
+                        <h1 id="pageTitle" class="bo-page-title">Dashboard</h1>
+                        <div id="pageBreadcrumb" class="bo-breadcrumb">Cabang · Ringkasan Stok & Pengiriman</div>
+                    </div>
+                </div>
+                <div class="bo-topbar-right">
+                    <div class="bo-search-box">
+                        <input type="text" id="globalSearch" placeholder="Cari nama barang, kategori, surat jalan...">
+                    </div>
+                    <button type="button" id="btnTopNewShipment" class="bo-btn-primary">+ Pengiriman Barang</button>
+                </div>
+            </header>
+
+
+            <main class="bo-content">
+                <section id="viewShipment" class="bo-view hidden">
+                    <div class="bo-panel">
+                        <h2 class="bo-panel-title">Form Pengiriman Barang</h2>
+                        <p class="bo-panel-desc">Setiap pengiriman yang diproses akan otomatis mengurangi stok barang, mencatat Stok Keluar bulanan, dan masuk ke Laporan Pengiriman.</p>
+
+                        <form id="shipmentForm" class="bo-form">
+                            <div class="bo-form-grid-4">
+                                <div class="bo-field">
+                                    <label for="shipNoSurat">No. Surat Jalan / Resi*</label>
+                                    <input type="text" id="shipNoSurat" required placeholder="Contoh: SJ-2026-010">
+                                </div>
+                                <div class="bo-field">
+                                    <label for="shipTujuan">Tujuan / Cabang / Penerima*</label>
+                                    <input type="text" id="shipTujuan" required placeholder="Contoh: Cabang Bogor">
+                                </div>
+                                <div class="bo-field">
+                                    <label for="shipTanggal">Tanggal Kirim*</label>
+                                    <input type="date" id="shipTanggal" required>
+                                </div>
+                                <div class="bo-field">
+                                    <label for="shipKurir">Kurir / Ekspedisi</label>
+                                    <input type="text" id="shipKurir" placeholder="Contoh: Kurir Internal / Motor Box">
+                                </div>
+                            </div>
+
+                            <div class="ship-builder-bar">
+                                <div class="bo-field">
+                                    <label for="shipItemSelect">Pilih Barang*</label>
+                                    <select id="shipItemSelect"></select>
+                                </div>
+                                <div class="bo-field">
+                                    <label for="shipItemQty">Qty Dikirim*</label>
+                                    <input type="number" step="0.01" min="0.01" id="shipItemQty" placeholder="0">
+                                </div>
+                                <div class="bo-field">
+                                    <label>Stok Siap Kirim</label>
+                                    <div id="shipStockPreview" class="bo-preview-box">-</div>
+                                </div>
+                                <div class="bo-field">
+                                    <label>&nbsp;</label>
+                                    <button type="button" id="btnAddShipItem" class="bo-btn-primary">+ Tambah ke Daftar Kirim</button>
+                                </div>
+                            </div>
+
+                            <div class="bo-table-wrap" style="margin-bottom: 14px;">
+                                <table class="bo-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Barang</th>
+                                            <th>Stok Saat Ini</th>
+                                            <th>Qty Dikirim</th>
+                                            <th>Sisa Stok</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="shipDraftBody"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="bo-form-grid-3">
+                                <div class="bo-field" style="grid-column: span 2;">
+                                    <label for="shipCatatan">Catatan Pengiriman</label>
+                                    <input type="text" id="shipCatatan" placeholder="Contoh: Kiriman shift siang">
+                                </div>
+                                <div class="bo-field">
+                                    <label>&nbsp;</label>
+                                    <button type="submit" class="bo-btn-primary">Proses Pengiriman & Potong Stok</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+
+
+                <div class="bo-status-bar">
+                    <strong>Status Log:</strong> <span id="statusLogText">Siap digunakan.</span>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+    (function() {
+        const sessRaw = localStorage.getItem("fijis_bo_session_v9");
+        if (!sessRaw) {
+            window.location.replace("login.php");
+            return;
+        }
+        window.addEventListener("DOMContentLoaded", function() {
+            if (typeof openView === "function") {
+                openView("pengiriman-barang");
+            }
+            
+        });
+    })();
+    </script>
+
+
+</body>
+</html>

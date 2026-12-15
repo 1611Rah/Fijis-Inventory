@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#14362B">
+    <title>Stock Opname - Fijis Inventory</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.jpg">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="">
+    <div id="loginScreen" class="login-screen hidden"></div>
+    <div id="appShell" class="bo-shell">
+        <aside class="bo-sidebar" id="boSidebar">
+            <div class="bo-brand">
+                <div class="fijis-logo-box sidebar-logo-box" title="Icon Gambar Fijis">
+                    <img id="sidebarLogoImg" src="fijis-logo.jpg" alt="Icon Gambar Fijis" class="fijis-logo-img">
+                    <span id="sidebarLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    <label for="dashboardLogoFile" class="logo-edit-btn" title="Ganti Icon Gambar Dashboard">✎</label>
+                    <input type="file" id="dashboardLogoFile" accept="image/*" class="hidden">
+                </div>
+                <div class="bo-brand-text">
+                    <div class="bo-brand-title">Fijis Inventory</div>
+                    <div class="bo-brand-sub" id="sidebarBranchBadge">Kota: -</div>
+                </div>
+            </div>
+
+            <div class="bo-session-box">
+                <div class="bo-session-user" id="sidebarSessionUser">Petugas: -</div>
+                <div class="bo-outlet-box">
+                    <label for="outletSelector">Pindah Cabang</label>
+                    <select id="outletSelector">
+                        <option value="Jakarta">Jakarta</option>
+                        
+                    </select>
+                </div>
+            </div>
+
+            <nav class="bo-nav">
+                <div class="bo-nav-group-label">MAIN</div>
+                <button type="button" class="bo-nav-btn active" data-view="dashboard">Dashboard</button>
+
+                <div class="bo-nav-group-label">PRODUK & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="produk-stok">Daftar Produk & Kotak</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-masuk">Stok Masuk (+)</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-keluar">Stok Keluar (-)</button>
+                <button type="button" class="bo-nav-btn" data-view="stock-opname">Stock Opname</button>
+
+                <div class="bo-nav-group-label">PENGIRIMAN</div>
+                <button type="button" class="bo-nav-btn" data-view="pengiriman-barang">Buat Pengiriman</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-pengiriman">Laporan Pengiriman</button>
+
+                <div class="bo-nav-group-label">LAPORAN BULANAN & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-masuk">Lap. Stok Masuk / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-keluar">Lap. Stok Keluar / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok">Laporan Stok & Mutasi</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-menipis">Stok Menipis</button>
+
+                <div class="bo-nav-group-label">DATABASE KOTA & LOGIN</div>
+                <button type="button" class="bo-nav-btn" data-view="database-kota">Database Kota & Password</button>
+            </nav>
+
+            <div class="bo-sidebar-actions">
+                <button type="button" id="btnSideReset" class="bo-sec-btn bo-reset-btn">Reset Data Cabang</button>
+                <button type="button" id="btnLogout" class="bo-btn-danger">Keluar / Ganti Akun</button>
+            </div>
+        </aside>
+
+
+        <div class="bo-main-wrap">
+            <header class="bo-topbar">
+                <div class="bo-topbar-left">
+                    <button type="button" id="btnToggleSidebar" class="bo-icon-btn" title="Menu">☰</button>
+                    <div class="fijis-logo-box topbar-logo-box" title="Icon Gambar Dashboard Fijis">
+                        <img id="dashLogoImg" src="fijis-logo.jpg" alt="Icon Gambar Dashboard Fijis" class="fijis-logo-img">
+                        <span id="dashLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    </div>
+                    <div>
+                        <h1 id="pageTitle" class="bo-page-title">Dashboard</h1>
+                        <div id="pageBreadcrumb" class="bo-breadcrumb">Cabang · Ringkasan Stok & Pengiriman</div>
+                    </div>
+                </div>
+                <div class="bo-topbar-right">
+                    <div class="bo-search-box">
+                        <input type="text" id="globalSearch" placeholder="Cari nama barang, kategori, surat jalan...">
+                    </div>
+                    <button type="button" id="btnTopNewShipment" class="bo-btn-primary">+ Pengiriman Barang</button>
+                </div>
+            </header>
+
+
+            <main class="bo-content">
+                <!-- STOCK OPNAME -->
+                <section id="viewOpname" class="bo-view hidden">
+                    <div class="bo-panel">
+                        <div class="bo-panel-head">
+                            <div>
+                                <h2 class="bo-panel-title">Stock Opname Fisik & Perhitungan Selisih</h2>
+                                <p class="bo-panel-desc">
+                                    Rumus selisih: <strong>Stok Fisik − Stok Sistem</strong>.
+                                    Centang <em>Sesuaikan Stok Sistem ke Fisik</em> jika ingin menyamakan stok sistem dengan hasil hitungan fisik saat menyimpan.
+                                </p>
+                            </div>
+                            <div class="bo-action-cluster">
+                                <label class="bo-check-label">
+                                    <input type="checkbox" id="chkSyncOpnameToSystem">
+                                    Sesuaikan Stok Sistem ke Fisik
+                                </label>
+                                <button type="button" id="btnSaveOpname" class="bo-btn-primary">Simpan Hasil Opname</button>
+                            </div>
+                        </div>
+                        <div id="opnameGrid" class="opname-grid"></div>
+                    </div>
+                </section>
+
+
+
+                <div class="bo-status-bar">
+                    <strong>Status Log:</strong> <span id="statusLogText">Siap digunakan.</span>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+    (function() {
+        const sessRaw = localStorage.getItem("fijis_bo_session_v9");
+        if (!sessRaw) {
+            window.location.replace("login.php");
+            return;
+        }
+        window.addEventListener("DOMContentLoaded", function() {
+            if (typeof openView === "function") {
+                openView("stock-opname");
+            }
+            
+        });
+    })();
+    </script>
+
+
+</body>
+</html>

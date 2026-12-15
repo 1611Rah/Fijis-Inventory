@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#14362B">
+    <title>Laporan Pengiriman - Fijis Backoffice</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.jpg">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="">
+    <div id="loginScreen" class="login-screen hidden"></div>
+    <div id="appShell" class="bo-shell">
+        <aside class="bo-sidebar" id="boSidebar">
+            <div class="bo-brand">
+                <div class="fijis-logo-box sidebar-logo-box" title="Icon Gambar Fijis">
+                    <img id="sidebarLogoImg" src="fijis-logo.jpg" alt="Icon Gambar Fijis" class="fijis-logo-img">
+                    <span id="sidebarLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    <label for="dashboardLogoFile" class="logo-edit-btn" title="Ganti Icon Gambar Dashboard">✎</label>
+                    <input type="file" id="dashboardLogoFile" accept="image/*" class="hidden">
+                </div>
+                <div class="bo-brand-text">
+                    <div class="bo-brand-title">Fijis Backoffice</div>
+                    <div class="bo-brand-sub" id="sidebarBranchBadge">Kota: -</div>
+                </div>
+            </div>
+
+            <div class="bo-session-box">
+                <div class="bo-session-user" id="sidebarSessionUser">Petugas: -</div>
+                <div class="bo-outlet-box">
+                    <label for="outletSelector">Pindah Cabang</label>
+                    <select id="outletSelector">
+                        <option value="Jakarta">Jakarta</option>
+                    
+                    </select>
+                </div>
+            </div>
+
+            <nav class="bo-nav">
+                <div class="bo-nav-group-label">MAIN</div>
+                <button type="button" class="bo-nav-btn active" data-view="dashboard">Dashboard</button>
+
+                <div class="bo-nav-group-label">PRODUK & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="produk-stok">Daftar Produk & Kotak</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-masuk">Stok Masuk (+)</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-keluar">Stok Keluar (-)</button>
+                <button type="button" class="bo-nav-btn" data-view="stock-opname">Stock Opname</button>
+
+                <div class="bo-nav-group-label">PENGIRIMAN</div>
+                <button type="button" class="bo-nav-btn" data-view="pengiriman-barang">Buat Pengiriman</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-pengiriman">Laporan Pengiriman</button>
+
+                <div class="bo-nav-group-label">LAPORAN BULANAN & STOK</div>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-masuk">Lap. Stok Masuk / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok-keluar">Lap. Stok Keluar / Bulan</button>
+                <button type="button" class="bo-nav-btn" data-view="laporan-stok">Laporan Stok & Mutasi</button>
+                <button type="button" class="bo-nav-btn" data-view="stok-menipis">Stok Menipis</button>
+
+                <div class="bo-nav-group-label">DATABASE KOTA & LOGIN</div>
+                <button type="button" class="bo-nav-btn" data-view="database-kota">Database Kota & Password</button>
+            </nav>
+
+            <div class="bo-sidebar-actions">
+                <button type="button" id="btnSideReset" class="bo-sec-btn bo-reset-btn">Reset Data Cabang</button>
+                <button type="button" id="btnLogout" class="bo-btn-danger">Keluar / Ganti Akun</button>
+            </div>
+        </aside>
+
+
+        <div class="bo-main-wrap">
+            <header class="bo-topbar">
+                <div class="bo-topbar-left">
+                    <button type="button" id="btnToggleSidebar" class="bo-icon-btn" title="Menu">☰</button>
+                    <div class="fijis-logo-box topbar-logo-box" title="Icon Gambar Dashboard Fijis">
+                        <img id="dashLogoImg" src="fijis-logojpg" alt="Icon Gambar Dashboard Fijis" class="fijis-logo-img">
+                        <span id="dashLogoFallback" class="fijis-logo-fallback hidden">FJ</span>
+                    </div>
+                    <div>
+                        <h1 id="pageTitle" class="bo-page-title">Dashboard</h1>
+                        <div id="pageBreadcrumb" class="bo-breadcrumb">Cabang · Ringkasan Stok & Pengiriman</div>
+                    </div>
+                </div>
+                <div class="bo-topbar-right">
+                    <div class="bo-search-box">
+                        <input type="text" id="globalSearch" placeholder="Cari nama barang, kategori, surat jalan...">
+                    </div>
+                    <button type="button" id="btnTopNewShipment" class="bo-btn-primary">+ Pengiriman Barang</button>
+                </div>
+            </header>
+
+
+            <main class="bo-content">
+                <!-- LAPORAN PENGIRIMAN PER BARIS: TOMBOL DOWNLOAD LAPORAN DI SAMPING AKSI -->
+                <section id="viewShipmentReport" class="bo-view hidden">
+                    <div class="bo-panel">
+                        <div class="bo-panel-head">
+                            <div>
+                                <h2 class="bo-panel-title">Laporan Barang yang Dikirim</h2>
+                                <p class="bo-panel-desc">Klik Download Laporan pada baris pengiriman untuk mengunduh PDF dengan tabel informasi pengiriman dan tabel rincian barang hijau terpisah.</p>
+                            </div>
+                            <div class="bo-action-cluster">
+                                <input type="date" id="filterShipDate">
+                                <select id="filterShipStatus">
+                                    <option value="ALL">Semua Status</option>
+                                    <option value="TERKIRIM">TERKIRIM</option>
+                                    <option value="DIBATALKAN">DIBATALKAN</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bo-table-wrap">
+                            <table class="bo-table">
+                                <thead>
+                                    <tr>
+                                        <th>No. Surat Jalan</th>
+                                        <th>Tanggal</th>
+                                        <th>Tujuan</th>
+                                        <th>Kurir</th>
+                                        <th>Rincian Barang Dikirim</th>
+                                        <th>Qty</th>
+                                        <th>Status</th>
+                                        <th>Catatan</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="shipmentReportBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+
+
+                <div class="bo-status-bar">
+                    <strong>Status Log:</strong> <span id="statusLogText">Siap digunakan.</span>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+    (function() {
+        const sessRaw = localStorage.getItem("fijis_bo_session_v9");
+        if (!sessRaw) {
+            window.location.replace("login.php");
+            return;
+        }
+        window.addEventListener("DOMContentLoaded", function() {
+            if (typeof openView === "function") {
+                openView("laporan-pengiriman");
+            }
+            
+        });
+    })();
+    </script>
+
+
+</body>
+</html>
